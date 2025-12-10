@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>團隊精選夥伴商店導覽 (Shop.com版)</title>
+    <style>
+        :root {
+            --primary: #007bff;
+            --bg: #f4f7f6;
+            --text: #333;
+            --card-bg: #fff;
+            --ibv-color: #e74c3c;
+            --cash-color: #27ae60;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            margin: 0 0 10px 0;
+            color: #2c3e50;
+        }
+
+        /* 搜尋與過濾區 */
+        .controls {
+            max-width: 1200px;
+            margin: 0 auto 20px auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        input[type="text"] {
+            padding: 10px 15px;
+            width: 300px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: none;
+            background-color: #ddd;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .filter-btn.active, .filter-btn:hover {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        /* 卡片網格 */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            padding: 20px;
+            transition: transform 0.2s;
+            display: flex;
+            flex-direction: column;
+            border-top: 4px solid transparent;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer; /* 讓整張卡片變成手指游標 */
+            text-decoration: none; /* 移除連結底線 */
+            color: inherit;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+
+        /* 類別顏色 */
+        .card[data-cat="知名品牌"] { border-top-color: #e67e22; }
+        .card[data-cat="美食佳餚"] { border-top-color: #e74c3c; }
+        .card[data-cat="生活綜合"] { border-top-color: #3498db; }
+        .card[data-cat="居家"] { border-top-color: #9b59b6; }
+        .card[data-cat="服飾穿搭"] { border-top-color: #f1c40f; }
+        .card[data-cat="旅遊住宿"] { border-top-color: #1abc9c; }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        /* Logo 樣式 */
+        .logo-box {
+            width: 50px;
+            height: 50px;
+            margin-right: 15px;
+            flex-shrink: 0;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+            border: 1px solid #f0f0f0;
+        }
+
+        .store-logo {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .logo-text-fallback {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .store-name {
+            font-size: 18px;
+            font-weight: bold;
+            line-height: 1.3;
+            color: #2c3e50;
+            transition: color 0.2s;
+        }
+        
+        .card:hover .store-name {
+            color: var(--primary);
+        }
+
+        .badges {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .badge-ibv { background-color: var(--ibv-color); }
+        .badge-cash { background-color: var(--cash-color); }
+        .badge-tag { background-color: #95a5a6; }
+
+        .desc {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+            flex-grow: 1;
+            line-height: 1.5;
+        }
+
+        .note {
+            font-size: 12px;
+            color: #7f8c8d;
+            background: #f1f2f6;
+            padding: 8px;
+            border-radius: 6px;
+            margin-top: 10px;
+            border-left: 3px solid #bdc3c7;
+        }
+        
+        .cta-text {
+            margin-top: 10px;
+            text-align: right;
+            font-size: 13px;
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🛍️ 團隊精選夥伴商店導覽</h1>
+        <p>點擊卡片即可前往 Shop.com 購物賺點數</p>
+    </div>
+
+    <div class="controls">
+        <input type="text" id="searchInput" placeholder="搜尋商店名稱、特色...">
+        <div id="filterContainer">
+            <button class="filter-btn active" data-filter="all">全部顯示</button>
+            <button class="filter-btn" data-filter="知名品牌">知名品牌</button>
+            <button class="filter-btn" data-filter="生活綜合">生活綜合</button>
+            <button class="filter-btn" data-filter="美食佳餚">美食佳餚</button>
+            <button class="filter-btn" data-filter="居家">居家</button>
+            <button class="filter-btn" data-filter="服飾穿搭">服飾穿搭</button>
+            <button class="filter-btn" data-filter="旅遊住宿">旅遊住宿</button>
+            <button class="filter-btn" data-filter="專業服務">專業服務</button>
+            <button class="filter-btn" data-filter="寵物">寵物</button>
+        </div>
+    </div>
+
+    <div class="grid" id="storeGrid">
+        </div>
+
+    <script>
+        // --------------------------------------------------
+        // 資料區
+        // officialUrl: 僅用來抓取 Logo (請保留，若移除會導致Logo變成文字)
+        // 點擊卡片時：程式會自動產生前往 tw.shop.com 的搜尋連結
+        // --------------------------------------------------
+        const stores = [
+            // --- 知名品牌 ---
+            { cat: "知名品牌", name: "遠傳電信", officialUrl: "https://www.fetnet.net", desc: "提供比門市還便宜的月租費方案，賺取高額IBV", ibv: "11%", cash: "5% / 3%", note: "需透過SHOP.COM連結申請" },
+            { cat: "知名品牌", name: "台灣樂天市場＊", officialUrl: "https://www.rakuten.com.tw", desc: "買盡台日好物，包含樂天Kobo、屈臣氏等", ibv: "2%", cash: "2%", note: "App下單無回饋" },
+            { cat: "知名品牌", name: "家樂福線上購物＊", officialUrl: "https://online.carrefour.com.tw", desc: "家樂福官方電商網站", ibv: "5%", cash: "2% / 2%", note: "" },
+            { cat: "知名品牌", name: "新光三越", officialUrl: "https://www.skm.com.tw", desc: "官方電商，國際精品、家電等", ibv: "1%-2%", cash: "3%", note: "票券旅遊無回饋" },
+            { cat: "知名品牌", name: "誠品線上書店＊", officialUrl: "https://www.eslite.com", desc: "精選全球文具潮藝", ibv: "6%", cash: "2% / 2%", note: "" },
+            { cat: "知名品牌", name: "Friday購物＊", officialUrl: "https://shopping.friday.tw", desc: "遠傳母集團大型電商", ibv: "2%-5%", cash: "2%", note: "部分高單價無現金回饋" },
+            { cat: "知名品牌", name: "SOGOplus", officialUrl: "https://www.sogo.com.tw", desc: "SOGO官方電商網站", ibv: "5%", cash: "5%", note: "" },
+            { cat: "知名品牌", name: "金石堂網路書店", officialUrl: "https://www.kingstone.com.tw", desc: "金石堂官方電商", ibv: "5%", cash: "2% / 2%", note: "" },
+            
+            // --- 生活綜合 ---
+            { cat: "生活綜合", name: "生活市集", officialUrl: "https://www.buy123.com.tw", desc: "全館免運，食物日用品傢俱多元", ibv: "7%", cash: "3% / 2%", note: "部分商品無回饋" },
+            { cat: "生活綜合", name: "松果購物", officialUrl: "https://www.pcone.com.tw", desc: "綜合型電商", ibv: "6%", cash: "2% / 2%", note: "" },
+            { cat: "生活綜合", name: "三立嚴選＊", officialUrl: "https://www.setddg.com", desc: "三立官方精選", ibv: "13.2%", cash: "6% / 4%", note: "" },
+            
+            // --- 美食佳餚 ---
+            { cat: "美食佳餚", name: "肯德基", officialUrl: "https://www.kfcclub.com.tw", desc: "可預訂快取直接內用", ibv: "6%", cash: "2% / 2%", note: "" },
+            { cat: "美食佳餚", name: "必勝客", officialUrl: "https://www.pizzahut.com.tw", desc: "披薩連鎖", ibv: "6%", cash: "2% / 2%", note: "" },
+            { cat: "美食佳餚", name: "愛上新鮮", officialUrl: "https://i3fresh.tw", desc: "綜合食材點心快速到貨", ibv: "22%", cash: "10% / 8%", note: "" },
+            { cat: "美食佳餚", name: "亞尼克", officialUrl: "https://www.yannick.com.tw", desc: "知名生乳捲", ibv: "13.2%", cash: "6% / 4%", note: "" },
+            { cat: "美食佳餚", name: "朱記餡餅粥", officialUrl: "https://www.zhuji.com.tw", desc: "北方麵食名店", ibv: "11%", cash: "5% / 3%", note: "" },
+            { cat: "美食佳餚", name: "黑橋牌購物商城＊", officialUrl: "https://www.blackbridge.com.tw", desc: "香腸、肉乾伴手禮", ibv: "11%", cash: "5% / 3%", note: "" },
+            { cat: "美食佳餚", name: "一之鄉", officialUrl: "https://www.173cake.com", desc: "蜂蜜蛋糕名店", ibv: "12.1%", cash: "5% / 4%", note: "" },
+            { cat: "美食佳餚", name: "銀座杏子日式豬排 (實體)", officialUrl: "https://www.ikingza.com", desc: "信義威秀/北車凱撒/新莊幸福等分店", ibv: "11%", cash: "5% / 3%", note: "結帳折扣2%" },
+            { cat: "美食佳餚", name: "老撈麻辣鍋 (實體)", officialUrl: "https://www.facebook.com/laolaohotpot", desc: "台北麻辣鍋名店", ibv: "11%", cash: "5% / 3%", note: "招待季節菜品" },
+            { cat: "美食佳餚", name: "鮮食家＊", officialUrl: "https://www.famicloud.com.tw", desc: "冷凍生鮮食品", ibv: "11%", cash: "5% / 3%", note: "" },
+            { cat: "美食佳餚", name: "大苑子鮮果商城", officialUrl: "https://www.dayungs.com", desc: "鮮果手搖飲品牌線上店", ibv: "11%", cash: "5% / 3%", note: "" },
+            { cat: "美食佳餚", name: "聯華食品E購網", officialUrl: "https://shop.lianhwa.com.tw", desc: "萬歲牌、可樂果", ibv: "11%", cash: "5% / 3%", note: "" },
+            { cat: "美食佳餚", name: "卜蜂食品", officialUrl: "https://www.cpseeds.com.tw", desc: "雞胸肉、鹹酥雞", ibv: "11%", cash: "5% / 3%", note: "" },
+
+            // --- 居家 ---
+            { cat: "居家", name: "SANSUI山水", officialUrl: "https://www.sansuitw.com", desc: "日本影音大廠家電品牌", ibv: "13.2%", cash: "6% / 4%", note: "" },
+            { cat: "居家", name: "床的世界 (實體)", officialUrl: "https://www.beddingworld.com.tw", desc: "全台26間分店合作", ibv: "11%", cash: "5% / 3%", note: "結帳折扣15%" },
+            { cat: "居家", name: "我們是幸福床店", officialUrl: "https://www.wusbedding.com.tw", desc: "床墊專賣", ibv: "12.1%", cash: "6% / 3%", note: "" },
+            { cat: "居家", name: "戀家小舖", officialUrl: "https://www.lovingfamily.com.tw", desc: "寢具專賣", ibv: "16.5%", cash: "7% / 6%", note: "" },
+            { cat: "居家", name: "RELOVE", officialUrl: "https://www.relove.com.tw", desc: "女性私密保養精品", ibv: "22%", cash: "10% / 8%", note: "" },
+
+            // --- 服飾 ---
+            { cat: "服飾穿搭", name: "NIKE", officialUrl: "https://www.nike.com/tw", desc: "經常有7折活動", ibv: "無", cash: "2%", note: "" },
+            { cat: "服飾穿搭", name: "亞立詩鑽石 (實體)", officialUrl: "https://www.aluxediamond.com", desc: "全台10間分店，婚戒鑽石", ibv: "6%", cash: "2% / 2%", note: "結帳折扣15%" },
+            { cat: "服飾穿搭", name: "sNug腳臭剋星", officialUrl: "https://www.snug.com.tw", desc: "超強除臭襪品牌", ibv: "33%", cash: "15% / 13%", note: "" },
+            { cat: "服飾穿搭", name: "襯衫生活", officialUrl: "https://www.shirtlife.com.tw", desc: "男裝長短袖襯衫", ibv: "22%", cash: "10% / 8%", note: "600免運" },
+
+            // --- 旅遊 ---
+            { cat: "旅遊住宿", name: "Klook", officialUrl: "https://www.klook.com", desc: "機票不回饋，可買展覽票券", ibv: "依商品", cash: "依商品", note: "機票無回饋" },
+            { cat: "旅遊住宿", name: "KKday", officialUrl: "https://www.kkday.com", desc: "旅遊體驗行程", ibv: "依商品", cash: "依商品", note: "部分樂園門票排除回饋" },
+            { cat: "旅遊住宿", name: "Agoda", officialUrl: "https://www.agoda.com", desc: "訂房網", ibv: "依商品", cash: "依商品", note: "" },
+            { cat: "旅遊住宿", name: "東南旅行社", officialUrl: "https://www.settour.com.tw", desc: "全館行程2%IBV", ibv: "2%", cash: "無", note: "機票1% IBV" },
+            { cat: "旅遊住宿", name: "Expedia", officialUrl: "https://www.expedia.com.tw", desc: "香港合作廠商", ibv: "", cash: "", note: "需切換至香港SHOP.COM" },
+
+            // --- 寵物 ---
+            { cat: "寵物", name: "小犬布屋", officialUrl: "https://www.doggyhouse.com.tw", desc: "寵物用品", ibv: "11%", cash: "5% / 3%", note: "" },
+            { cat: "寵物", name: "毛孩食務所", officialUrl: "https://www.pet-foodie.com", desc: "寵物食品", ibv: "33%", cash: "15% / 13%", note: "" },
+            { cat: "寵物", name: "毛力士", officialUrl: "https://maolex.com", desc: "天然成分寵物食品", ibv: "11%", cash: "5% / 3%", note: "" },
+
+            // --- 專業服務 ---
+            { cat: "專業服務", name: "呼叫黃背心", officialUrl: "https://www.yellow885.com.tw", desc: "居家清潔服務", ibv: "11%", cash: "5% / 3%", note: "" },
+            { cat: "專業服務", name: "Happ. 小樹屋", officialUrl: "https://thehapp.com", desc: "小型場地租借", ibv: "11%", cash: "5% / 3%", note: "部分方案不回饋" },
+            { cat: "專業服務", name: "家必潔", officialUrl: "https://www.familyclean.com.tw", desc: "專業清潔服務", ibv: "12.1%", cash: "", note: "" }
+        ];
+
+        const grid = document.getElementById('storeGrid');
+        const searchInput = document.getElementById('searchInput');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+
+        // 生成卡片 HTML
+        function renderCards(data) {
+            grid.innerHTML = '';
+            if (data.length === 0) {
+                grid.innerHTML = '<p style="text-align:center; grid-column:1/-1; color:#777;">找不到符合的商店。</p>';
+                return;
+            }
+
+            data.forEach(store => {
+                
+                // 1. 生成 Logo (使用 officialUrl)
+                const colors = ['#e74c3c', '#8e44ad', '#3498db', '#16a085', '#f39c12', '#2c3e50'];
+                const colorIndex = store.name.charCodeAt(0) % colors.length;
+                const logoColor = colors[colorIndex];
+                const logoChar = store.name.substring(0, 1);
+                
+                let logoHtml = '';
+                if (store.officialUrl) {
+                    let domain = store.officialUrl;
+                    try {
+                        const urlObj = new URL(store.officialUrl);
+                        domain = urlObj.hostname;
+                    } catch(e) {}
+                    
+                    const imgUrl = `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
+                    
+                    logoHtml = `
+                        <img src="${imgUrl}" class="store-logo" 
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" 
+                             alt="${store.name}">
+                        <div class="logo-text-fallback" style="background-color: ${logoColor}; display: none;">${logoChar}</div>
+                    `;
+                } else {
+                    logoHtml = `<div class="logo-text-fallback" style="background-color: ${logoColor};">${logoChar}</div>`;
+                }
+
+                // 2. 處理店名與點擊連結 (前往 Shop.com)
+                // 自動清理店名中的括號，例如 "銀座杏子 (實體)" -> "銀座杏子"
+                const cleanName = store.name.replace(/\(實體\)|＊/g, '').trim();
+                
+                // *** 關鍵修改：這裡自動產生 Shop.com 的搜尋連結 ***
+                // 如果您之後有特定的連結（如 ?rid=...），請手動修改這裡的 logic 或資料
+                const shopLink = `https://tw.shop.com/search/${encodeURIComponent(cleanName)}`;
+
+                // 3. 標籤處理
+                const isPhysical = store.name.includes("實體");
+                const physicalTag = isPhysical ? `<span class="badge badge-tag">實體店</span>` : '';
+                const giftTag = store.name.includes("＊") ? `<span class="badge badge-tag" style="background:#d35400">禮盒</span>` : '';
+
+                // 4. 組合 HTML (將整張卡片包成一個超連結 a 標籤)
+                const html = `
+                    <a href="${shopLink}" target="_blank" class="card" data-cat="${store.cat}" title="前往 Shop.com 購買 ${cleanName}">
+                        <div class="card-header">
+                            <div class="logo-box">
+                                ${logoHtml}
+                            </div>
+                            <div class="store-name">${cleanName}</div>
+                        </div>
+                        
+                        <div class="badges">
+                            ${store.ibv && store.ibv !== '無' ? `<span class="badge badge-ibv">IBV: ${store.ibv}</span>` : ''}
+                            ${store.cash && store.cash !== '無' ? `<span class="badge badge-cash">現金: ${store.cash}</span>` : ''}
+                            ${physicalTag}
+                            ${giftTag}
+                        </div>
+
+                        <div class="desc">${store.desc || '暫無簡介'}</div>
+                        
+                        ${store.note ? `<div class="note">⚠️ ${store.note}</div>` : ''}
+
+                        <div class="cta-text">前往購物 &rarr;</div>
+                    </a>
+                `;
+                grid.innerHTML += html;
+            });
+        }
+
+        renderCards(stores);
+
+        // 搜尋功能
+        searchInput.addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            const activeCat = document.querySelector('.filter-btn.active').dataset.filter;
+            
+            const filtered = stores.filter(store => {
+                const matchTerm = store.name.toLowerCase().includes(term) || (store.desc && store.desc.toLowerCase().includes(term));
+                const matchCat = activeCat === 'all' || store.cat === activeCat || (activeCat === '生活綜合' && store.cat === '知名品牌');
+                return matchTerm && matchCat;
+            });
+            renderCards(filtered);
+        });
+
+        // 分類過濾
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                const cat = btn.dataset.filter;
+                const term = searchInput.value.toLowerCase();
+
+                const filtered = stores.filter(store => {
+                    const matchTerm = store.name.toLowerCase().includes(term) || (store.desc && store.desc.toLowerCase().includes(term));
+                    if (cat === 'all') return matchTerm;
+                    return store.cat.includes(cat) && matchTerm;
+                });
+                renderCards(filtered);
+            });
+        });
+
+    </script>
+</body>
+</html>
